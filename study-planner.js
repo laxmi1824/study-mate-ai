@@ -1,177 +1,158 @@
 const subjectInput = document.getElementById("subject");
 const taskInput = document.getElementById("task");
 const timeInput = document.getElementById("studyTime");
-
-const addTaskBtn = document.getElementById("addTaskBtn");
+const addTaskButton = document.getElementById("addTaskBtn");
 const taskList = document.getElementById("taskList");
 const taskCount = document.getElementById("taskCount");
+const taskMessage = document.getElementById("taskMessage");
+let tasks = [];
 
-let tasks = JSON.parse(localStorage.getItem("studyTasks")) || [];
-
-
-//  ADD TASK 
-
-addTaskBtn.addEventListener("click", function () {
-
-    const subject = subjectInput.value.trim();
-    const task = taskInput.value.trim();
-    const time = timeInput.value;
-
-
-    // Check empty fields
-    if (subject === "" || task === "" || time === "") {
-
-        alert("Please fill all the fields!");
-
-        return;
-    }
-
-
-    // Create task object
-    const newTask = {
-        subject: subject,
-        task: task,
-        time: time,
-        completed: false
-    };
-
-
-    tasks.push(newTask);
-
-    localStorage.setItem("studyTasks",JSON.stringify(tasks));
-
-
-    // Clear inputs
-    subjectInput.value = "";
-    taskInput.value = "";
-    timeInput.value = "";
-
-
-    displayTasks();
-
-});
-
-
-//  DISPLAY TASKS 
-
-function displayTasks() {
-
-    taskList.innerHTML = "";
-
-
-    if (tasks.length === 0) {
-
-        taskList.innerHTML = `
-            <div class="empty-plan">
-
-                <div>📚</div>
-
-                <p>
-                    No study tasks added yet.
-                </p>
-
-                <span>
-                    Add your first task above!
-                </span>
-
-            </div>
-        `;
-
-        updateTaskCount();
-
-        return;
-    }
-
-
-    tasks.forEach(function (item, index) {
-
-        const taskCard = document.createElement("div");
-
-        taskCard.classList.add("task-card");
-
-
-        if (item.completed) {
-            taskCard.classList.add("completed");
-        }
-
-
-        taskCard.innerHTML = `
-
-            <div class="task-info">
-
-                <div class="task-icon">
-                    📚
-                </div>
-
-                <div>
-
-                    <h3>
-                        ${item.subject}
-                    </h3>
-
-                    <p>
-                        ${item.task}
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <div class="task-time">
-                ⏰ ${item.time}
-            </div>
-
-
-            <button
-                class="complete-btn"
-                onclick="completeTask(${index})"
-            >
-                ${item.completed ? "✓ Completed" : "Mark Complete"}
-            </button>
-
-        `;
-
-
-        taskList.appendChild(taskCard);
-
-    });
-
-
-    updateTaskCount();
-
+function showTaskMessage(message, isError = false) {
+    taskMessage.textContent = message;
+    taskMessage.classList.toggle("error", isError);
 }
 
-
-// COMPLETE TASK 
-
-function completeTask(index) {
-
-    tasks[index].completed = !tasks[index].completed;
-
-    localStorage.setItem("studyTasks",JSON.stringify(tasks));
-
-    displayTasks();
-
+async function readApiResponse(response) {
+    const result = await response.json();
+    if (response.status === 401) {
+        window.location.replace("login.html");
+        throw new Error("Please sign in again.");
+    }
+    if (!response.ok) {
+        throw new Error(result.error || "Unable to update your study plan.");
+    }
+    return result;
 }
-
-
-//  TASK COUNT 
 
 function updateTaskCount() {
-
-    const total = tasks.length;
-
-    const completed = tasks.filter(
-        function (item) {
-            return item.completed;
-        }
-    ).length;
-
-
-    taskCount.textContent =
-        `${completed}/${total} Completed`;
-
+    const completed = tasks.filter((task) => task.completed).length;
+    taskCount.textContent = tasks.length
+        ? `${completed}/${tasks.length} Completed`
+        : "0 Tasks";
 }
 
-displayTasks();
+function displayTasks() {
+    taskList.replaceChildren();
+
+    if (tasks.length === 0) {
+        const emptyState = document.createElement("div");
+        emptyState.classList.add("empty-plan");
+        const icon = document.createElement("div");
+        icon.textContent = "📚";
+        const message = document.createElement("p");
+        message.textContent = "No study tasks yet.";
+        const hint = document.createElement("span");
+        hint.textContent = "Add your first task above!";
+        emptyState.append(icon, message, hint);
+        taskList.appendChild(emptyState);
+        updateTaskCount();
+        return;
+    }
+
+    tasks.forEach((task) => {
+        const card = document.createElement("div");
+        card.classList.add("task-card");
+        if (task.completed) {
+            card.classList.add("completed");
+        }
+
+        const info = document.createElement("div");
+        info.classList.add("task-info");
+        const icon = document.createElement("div");
+        icon.classList.add("task-icon");
+        icon.textContent = "📚";
+        const details = document.createElement("div");
+        const subject = document.createElement("h3");
+        subject.textContent = task.subject;
+        const topic = document.createElement("p");
+        topic.textContent = task.task;
+        details.append(subject, topic);
+        info.append(icon, details);
+
+        const time = document.createElement("div");
+        time.classList.add("task-time");
+        time.textContent = `⏰ ${task.studyTime}`;
+
+        const completeButton = document.createElement("button");
+        completeButton.classList.add("complete-btn");
+        completeButton.type = "button";
+        completeButton.textContent = task.completed
+            ? "✓ Completed"
+            : "Mark Complete";
+        completeButton.addEventListener("click", () => toggleTask(task));
+
+        card.append(info, time, completeButton);
+        taskList.appendChild(card);
+    });
+
+    updateTaskCount();
+}
+
+async function toggleTask(task) {
+    try {
+        const response = await fetch(`/api/study/tasks/${encodeURIComponent(task.id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ completed: !task.completed })
+        });
+        const result = await readApiResponse(response);
+        tasks = tasks.map((item) =>
+            item.id === result.task.id ? result.task : item
+        );
+        showTaskMessage("");
+        displayTasks();
+    } catch (error) {
+        showTaskMessage(error.message, true);
+    }
+}
+
+addTaskButton.addEventListener("click", async () => {
+    const subject = subjectInput.value.trim();
+    const task = taskInput.value.trim();
+    const studyTime = timeInput.value;
+
+    if (!subject || !task || !studyTime) {
+        showTaskMessage("Please fill in all fields.", true);
+        return;
+    }
+
+    addTaskButton.disabled = true;
+    try {
+        const response = await fetch("/api/study/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subject, task, studyTime })
+        });
+        const result = await readApiResponse(response);
+        tasks.unshift(result.task);
+        subjectInput.value = "";
+        taskInput.value = "";
+        timeInput.value = "";
+        showTaskMessage("Study task added.");
+        displayTasks();
+    } catch (error) {
+        showTaskMessage(error.message, true);
+    } finally {
+        addTaskButton.disabled = false;
+    }
+});
+
+async function loadTasks() {
+    try {
+        const response = await fetch("/api/study/tasks");
+        const result = await readApiResponse(response);
+        tasks = result.tasks;
+        displayTasks();
+    } catch (error) {
+        showTaskMessage(error.message, true);
+    }
+}
+
+requireStudyMateUser()
+    .then((user) => {
+        if (user) {
+            return loadTasks();
+        }
+        return null;
+    })
+    .catch((error) => showTaskMessage(error.message, true));

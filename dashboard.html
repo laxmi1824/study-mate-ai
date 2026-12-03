@@ -125,7 +125,7 @@
                 <span>📝</span>
 
                 <div>
-                    <h3 id="quizCount">12</h3>
+                    <h3 id="quizCount">0</h3>
                     <p>Quizzes Completed</p>
                 </div>
 
@@ -137,7 +137,7 @@
                 <span>⏱️</span>
 
                 <div>
-                    <h3 id="studyTimeCount">18h</h3>
+                    <h3 id="studyTimeCount">0h</h3>
                     <p>Study Time</p>
                 </div>
 
@@ -149,7 +149,7 @@
                 <span>🎯</span>
 
                 <div>
-                    <h3 id="goalprogress">75%</h3>
+                    <h3 id="goalProgress">0%</h3>
                     <p>Goal Progress</p>
                 </div>
 
@@ -178,17 +178,14 @@
                 <div class="progress-content">
 
                     <div class="progress-circle">
-                        <span>75%</span>
+                        <span id="progressPercent">0%</span>
                     </div>
 
                     <div>
 
-                        <h3>Great Progress! 🎉</h3>
+                        <h3 id="progressTitle">A fresh start</h3>
 
-                        <p>
-                            You are doing better than
-                            last week.
-                        </p>
+                        <p id="progressMessage">Your study progress will appear here.</p>
 
                     </div>
 
@@ -204,31 +201,11 @@
                 <div class="card-heading">
                     <h2>Today's Goal</h2>
 
-                    <span id="goalCount">3/4</span>
+                    <span id="goalCount">0/0</span>
                 </div>
 
                 <div class="goal">
-
-                    <div class="goal-item completed">
-                        <span>✔</span>
-                        Complete Mathematics notes
-                    </div>
-
-                    <div class="goal-item completed">
-                        <span>✔</span>
-                        Practice JavaScript
-                    </div>
-
-                    <div class="goal-item completed">
-                        <span>✔</span>
-                        Complete one quiz
-                    </div>
-
-                    <div class="goal-item">
-                        <span>○</span>
-                        Revise today's topics
-                    </div>
-
+                    <p id="goalMessage">Add a study task to start tracking goals.</p>
                 </div>
 
             </div>
@@ -290,6 +267,7 @@
 
     </main>
 
+    <script src="session.js"></script>
     <script src="dashboard.js"></script>
 
 </body>

@@ -71,7 +71,7 @@
             <div class="chat-header">
                 <div>
                     <h3>StudyMate Assistant</h3>
-                    <span>● Online</span>
+                    <span>● Web answers with sources</span>
                 </div>
             </div>
 
@@ -89,33 +89,6 @@
                     </div>
                 </div>
 
-
-                <div class="message user-message">
-
-                    <div class="message-content">
-                        <p>
-                            Explain DBMS in simple words
-                        </p>
-                    </div>
-
-                    <div class="avatar">👩‍🎓</div>
-
-                </div>
-
-
-                <div class="message ai-message">
-
-                    <div class="avatar">🤖</div>
-
-                    <div class="message-content">
-                        <p>
-                            DBMS stands for Database Management System.
-                            It is software used to store, manage and
-                            retrieve data efficiently
-                        </p>
-                    </div>
-
-                </div>
 
             </div>
 
@@ -138,14 +111,19 @@
 
                 <input
                     type="text"
+                    maxlength="2000"
+                    aria-label="Ask your study question"
                     placeholder="Ask your study question..."
                 >
 
-                <button class="send-btn">
+                <button class="send-btn" type="button" aria-label="Send question">
                     ➤
                 </button>
-
             </div>
+            <p class="privacy-note">
+                Questions are sent to Gemini and Google Search. Avoid sharing
+                personal or sensitive information.
+            </p>
 
         </section>
 

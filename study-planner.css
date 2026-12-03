@@ -208,6 +208,17 @@ body {
     align-items: end;
 }
 
+.task-message {
+    min-height: 1.4em;
+    margin-top: 12px;
+    color: #1769e0;
+    font-size: 13px;
+}
+
+.task-message.error {
+    color: #d93025;
+}
+
 .input-group {
     display: flex;
 

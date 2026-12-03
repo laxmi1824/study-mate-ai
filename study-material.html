@@ -80,15 +80,79 @@
         </header>
 
 
-        <!-- Search -->
+        <section class="free-resources" id="free-resources">
+            <div class="resource-heading">
+                <h2>Find free study resources</h2>
+                <p>Search Wikipedia, or save a link from another website.</p>
+            </div>
 
-        <section class="search-section">
+            <form class="resource-search-form" id="resourceSearchForm">
+                <div class="resource-field">
+                    <label for="resourceSubject">Subject</label>
+                    <select id="resourceSubject" name="subject" required>
+                        <option value="math">Mathematics</option>
+                        <option value="cs">Computer Science</option>
+                        <option value="python">Python</option>
+                        <option value="web">Web Development</option>
+                        <option value="dbms">DBMS</option>
+                        <option value="other">Other Subjects</option>
+                    </select>
+                </div>
 
-            <input
-                type="search"
-                placeholder="🔍 Search subjects, notes or materials..."
-            >
+                <div class="resource-field">
+                    <label for="resourceQuery">Topic or keywords</label>
+                    <input
+                        id="resourceQuery"
+                        name="query"
+                        type="search"
+                        maxlength="100"
+                        placeholder="e.g. derivatives, SQL joins, Python loops"
+                        required
+                    >
+                </div>
+                <button type="submit">Search free resources</button>
+            </form>
 
+            <p class="resource-note">
+                Search results are links only. Check each page's license and
+                attribution before reusing its text.
+            </p>
+            <p id="resourceMessage" class="resource-message" aria-live="polite"></p>
+            <div id="searchResults" class="resource-list"></div>
+
+            <form class="manual-resource-form" id="manualResourceForm">
+                <h3>Save a link from another website</h3>
+                <div class="resource-field">
+                    <label for="resourceTitle">Resource title</label>
+                    <input
+                        id="resourceTitle"
+                        name="title"
+                        type="text"
+                        maxlength="200"
+                        placeholder="e.g. Python tutorial"
+                        required
+                    >
+                </div>
+                <div class="resource-field">
+                    <label for="resourceUrl">HTTPS link</label>
+                    <input
+                        id="resourceUrl"
+                        name="url"
+                        type="url"
+                        maxlength="2048"
+                        placeholder="https://example.com/notes"
+                        required
+                    >
+                </div>
+                <button type="submit">Save link</button>
+            </form>
+
+            <section class="saved-resources">
+                <h3>My saved resources</h3>
+                <div id="savedResources" class="resource-list">
+                    <p>Loading saved resources...</p>
+                </div>
+            </section>
         </section>
 
 
@@ -231,89 +295,10 @@
         </section>
 
 
-        <!-- Recent Materials -->
-
-        <section class="recent-materials">
-
-            <h2>Recent Materials</h2>
-
-            <div class="material-list">
-
-
-                <div class="material-item">
-
-                    <div class="material-icon">
-                        📄
-                    </div>
-
-                    <div class="material-info">
-
-                        <h3>Python Basics Notes</h3>
-
-                        <p>
-                            Python • PDF • 12 pages
-                        </p>
-
-                    </div>
-
-                    <button>
-                        Open
-                    </button>
-
-                </div>
-
-
-                <div class="material-item">
-
-                    <div class="material-icon">
-                        📄
-                    </div>
-
-                    <div class="material-info">
-
-                        <h3>DBMS Important Questions</h3>
-
-                        <p>
-                            DBMS • PDF • 8 pages
-                        </p>
-
-                    </div>
-
-                    <button>
-                        Open
-                    </button>
-
-                </div>
-
-
-                <div class="material-item">
-
-                    <div class="material-icon">
-                        📄
-                    </div>
-
-                    <div class="material-info">
-
-                        <h3>HTML & CSS Notes</h3>
-
-                        <p>
-                            Web Development • PDF • 15 pages
-                        </p>
-
-                    </div>
-
-                    <button>
-                        Open
-                    </button>
-
-                </div>
-
-            </div>
-
-        </section>
-
     </main>
 
+    <script src="session.js"></script>
+    <script src="study-material.js"></script>
 </body>
 
 </html>

@@ -277,6 +277,14 @@ form input:focus {
     line-height: 1.6;
 }
 
+.message.error {
+    color: #d93025;
+}
+
+.message.success {
+    color: #137333;
+}
+
 .signup-text {
     text-align: center;
     margin-top: 28px;

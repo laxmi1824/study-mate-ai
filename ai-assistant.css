@@ -197,6 +197,10 @@ body {
     line-height: 1.5;
 }
 
+.message-content p {
+    white-space: pre-wrap;
+}
+
 .ai-message .message-content {
     background: #eeeaff;
     color: #333;
@@ -211,6 +215,31 @@ body {
     background: #5b4bdb;
     color: white;
     border-top-right-radius: 4px;
+}
+
+.sources {
+    margin-top: 12px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(91, 75, 219, 0.18);
+    font-size: 13px;
+}
+
+.sources ul {
+    margin: 5px 0 0;
+    padding-left: 18px;
+}
+
+.sources a {
+    color: #4738c2;
+    overflow-wrap: anywhere;
+}
+
+.search-suggestion {
+    display: block;
+    width: 100%;
+    min-height: 72px;
+    margin-top: 12px;
+    border: 0;
 }
 
 
@@ -254,6 +283,12 @@ body {
     border-top: 1px solid #eee;
 }
 
+.privacy-note {
+    padding: 0 22px 14px;
+    color: #777;
+    font-size: 12px;
+}
+
 .chat-input input {
     flex: 1;
     padding: 14px 16px;
@@ -281,6 +316,12 @@ body {
 .send-btn:hover {
     background: #4738c2;
     transform: translateY(-2px);
+}
+
+.send-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
+    transform: none;
 }
 
 @media (max-width: 800px) {

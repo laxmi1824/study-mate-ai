@@ -117,8 +117,11 @@
 
     <script>
         function showMessage(topic) {
-            document.getElementById("message").textContent =
-                topic + " — learning resources coming soon!";
+            const params = new URLSearchParams({
+                subject: "web",
+                query: topic + " notes"
+            });
+            window.location.assign(`study-material.html?${params}#free-resources`);
         }
     </script>
 

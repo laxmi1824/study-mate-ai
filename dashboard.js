@@ -1,113 +1,88 @@
-const goals = document.querySelectorAll(".goal-item");
-const goalCount = document.getElementById("goalCount");
-
-goals.forEach((goal) => {
-  goal.addEventListener("click", () => {
-    goal.classList.toggle("completed");
-
-    const icon = goal.querySelector("span");
-
-    if (goal.classList.contains("completed")) {
-      icon.textContent = "✔";
-    } else {
-      icon.textContent = "○";
-    }
-
-    const completedGoals = document.querySelectorAll(
-      ".goal-item.completed",
-    ).length;
-
-    goalCount.textContent = `${completedGoals}/${goals.length}`;
-
-    const progress =
-      goals.length === 0
-        ? 0
-        : Math.round((completedGoals / goals.length) * 100);
-
-    const goalProgress = document.getElementById("goalProgress");
-
-    if (goalProgress) {
-      goalProgress.textContent = `${progress}%`;
-    }
-  });
-});
-//  STUDY PLANNER TASKS 
-
-const savedTasks = JSON.parse(localStorage.getItem("studyTasks")) || [];
-
 const plannerTasks = document.getElementById("plannerTasks");
-
-if (plannerTasks) {
-  if (savedTasks.length === 0) {
-    plannerTasks.innerHTML = `
-            <p>No study tasks added yet.</p>
-        `;
-  } else {
-    plannerTasks.innerHTML = "";
-
-    savedTasks.forEach((item) => {
-      const task = document.createElement("div");
-
-      task.classList.add("planner-task");
-
-      task.innerHTML = `
-                <strong>${item.subject}</strong>
-                <span>${item.task}</span>
-                <small>⏰ ${item.time} ${item.completed ? " • ✅ Completed" : " • ⏳ Pending"}</small> `;
-
-      plannerTasks.appendChild(task);
-    });
-  }
-}
-//  SUBJECT COUNT 
-
-const subjectCount = document.getElementById("subjectCount");
-
-if (subjectCount) {
-  const subjects = [
-    "Mathematics",
-    "Computer Science",
-    "Python",
-    "Web Development",
-    "DBMS",
-    "Other Subjects",
-  ];
-
-  subjectCount.textContent = subjects.length;
-}
-
-//  QUIZ COUNT 
-
-const quizCount = document.getElementById("quizCount");
-
-if (quizCount) {
-  const completedQuizzes = 12;
-
-  quizCount.textContent = completedQuizzes;
-}
-
-//  STUDY TIME 
-
-const studyTimeCount = document.getElementById("studyTimeCount");
-
-if (studyTimeCount) {
-  const studyHours = 18;
-
-  studyTimeCount.textContent = `${studyHours}h`;
-}
-
-//  GOAL PROGRESS 
-
+const taskCount = document.getElementById("goalCount");
+const goalMessage = document.getElementById("goalMessage");
 const goalProgress = document.getElementById("goalProgress");
+const progressPercent = document.getElementById("progressPercent");
+const progressTitle = document.getElementById("progressTitle");
+const progressMessage = document.getElementById("progressMessage");
 
-if (goalProgress) {
-  const totalGoals = document.querySelectorAll(".goal-item").length;
-  const completedGoals = document.querySelectorAll(
-    ".goal-item.completed",
-  ).length;
+function renderTasks(tasks) {
+    plannerTasks.replaceChildren();
 
-  const progress =
-    totalGoals === 0 ? 0 : Math.round((completedGoals / totalGoals) * 100);
+    if (tasks.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No study tasks added yet.";
+        plannerTasks.appendChild(emptyMessage);
+        return;
+    }
 
-  goalProgress.textContent = `${progress}%`;
+    tasks.slice(0, 4).forEach((item) => {
+        const task = document.createElement("div");
+        task.classList.add("planner-task");
+
+        const subject = document.createElement("strong");
+        subject.textContent = item.subject;
+        const topic = document.createElement("span");
+        topic.textContent = item.task;
+        const details = document.createElement("small");
+        details.textContent = `⏰ ${item.studyTime} ${
+            item.completed ? "• Completed" : "• Pending"
+        }`;
+
+        task.append(subject, topic, details);
+        plannerTasks.appendChild(task);
+    });
 }
+
+function renderProgress(tasks) {
+    const completed = tasks.filter((task) => task.completed).length;
+    const progress = tasks.length
+        ? Math.round((completed / tasks.length) * 100)
+        : 0;
+    const progressText = `${progress}%`;
+
+    taskCount.textContent = `${completed}/${tasks.length}`;
+    goalProgress.textContent = progressText;
+    progressPercent.textContent = progressText;
+
+    if (tasks.length === 0) {
+        goalMessage.textContent = "Add a study task to start tracking goals.";
+        progressTitle.textContent = "A fresh start";
+        progressMessage.textContent = "Your study progress will appear here.";
+        return;
+    }
+
+    goalMessage.textContent = `${completed} of ${tasks.length} study tasks completed.`;
+    progressTitle.textContent = completed === tasks.length
+        ? "Plan complete!"
+        : "Keep building your study habit.";
+    progressMessage.textContent =
+        `${completed} of ${tasks.length} tasks completed this plan.`;
+}
+
+async function loadDashboard() {
+    const response = await fetch("/api/study/tasks");
+    if (response.status === 401) {
+        window.location.replace("login.html");
+        return;
+    }
+    if (!response.ok) {
+        throw new Error("Unable to load your study plan.");
+    }
+
+    const result = await response.json();
+    renderTasks(result.tasks);
+    renderProgress(result.tasks);
+}
+
+requireStudyMateUser()
+    .then((user) => {
+        if (user) {
+            return loadDashboard();
+        }
+        return null;
+    })
+    .catch((error) => {
+        goalMessage.textContent = error.message;
+        progressMessage.textContent = error.message;
+    });

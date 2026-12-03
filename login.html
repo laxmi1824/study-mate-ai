@@ -47,6 +47,7 @@
                 <form id="loginForm">
                     <label for="email">Email address</label>
                     <input type="email" id="email" name="email"
+                           autocomplete="email"
                            placeholder="you@example.com" required>
 
                     <div class="password-heading">
@@ -56,6 +57,7 @@
 
                     <div class="password-box">
                         <input type="password" id="password" name="password"
+                               autocomplete="current-password"
                                placeholder="Enter your password" required>
                         <button type="button" id="togglePassword"
                                 class="show-password">Show</button>
@@ -79,35 +81,7 @@
 
     </div>
 
-    <script>
-        const password = document.getElementById("password");
-        const togglePassword = document.getElementById("togglePassword");
-        const loginForm = document.getElementById("loginForm");
-        const loginMessage = document.getElementById("loginMessage");
-
-        togglePassword.addEventListener("click", function () {
-            if (password.type === "password") {
-                password.type = "text";
-                togglePassword.textContent = "Hide";
-            } else {
-                password.type = "password";
-                togglePassword.textContent = "Show";
-            }
-        });
-
-        loginForm.addEventListener("submit", function (event) {
-            event.preventDefault();
-            loginMessage.textContent =
-                "Login will work after we connect the backend.";
-        });
-
-        document.getElementById("forgotPassword")
-            .addEventListener("click", function (event) {
-                event.preventDefault();
-                loginMessage.textContent =
-                    "Password recovery will be added later.";
-            });
-    </script>
+    <script src="auth.js"></script>
 
 </body>
 </html>

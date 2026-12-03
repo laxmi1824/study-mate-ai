@@ -235,9 +235,18 @@ form input:focus {
 }
 
 .message {
+    color: #1769e0;
     font-size: 11px;
     line-height: 1.6;
     margin: -5px 0 12px;
+}
+
+.message.error {
+    color: #d93025;
+}
+
+.message.success {
+    color: #137333;
 }
 
 .login-text {
