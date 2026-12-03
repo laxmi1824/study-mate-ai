@@ -2,9 +2,24 @@ const plannerTasks = document.getElementById("plannerTasks");
 const taskCount = document.getElementById("goalCount");
 const goalMessage = document.getElementById("goalMessage");
 const goalProgress = document.getElementById("goalProgress");
+const subjectCount = document.getElementById("subjectCount");
+const quizCount = document.getElementById("quizCount");
+const studyTimeCount = document.getElementById("studyTimeCount");
+const plannedStudyTime = document.getElementById("plannedStudyTime");
 const progressPercent = document.getElementById("progressPercent");
 const progressTitle = document.getElementById("progressTitle");
 const progressMessage = document.getElementById("progressMessage");
+
+function formatDuration(totalSeconds, includeSeconds = false) {
+    if (includeSeconds && totalSeconds > 0 && totalSeconds < 60) {
+        return `${totalSeconds}s`;
+    }
+
+    const totalMinutes = Math.floor(totalSeconds / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
 
 function renderTasks(tasks) {
     plannerTasks.replaceChildren();
@@ -61,18 +76,29 @@ function renderProgress(tasks) {
 }
 
 async function loadDashboard() {
-    const response = await fetch("/api/study/tasks");
-    if (response.status === 401) {
+    const [tasksResponse, metricsResponse] = await Promise.all([
+        fetch("/api/study/tasks"),
+        fetch("/api/dashboard/metrics")
+    ]);
+    if (tasksResponse.status === 401 || metricsResponse.status === 401) {
         window.location.replace("login.html");
         return;
     }
-    if (!response.ok) {
-        throw new Error("Unable to load your study plan.");
+    if (!tasksResponse.ok || !metricsResponse.ok) {
+        throw new Error("Unable to load your dashboard.");
     }
 
-    const result = await response.json();
-    renderTasks(result.tasks);
-    renderProgress(result.tasks);
+    const [taskResult, metrics] = await Promise.all([
+        tasksResponse.json(),
+        metricsResponse.json()
+    ]);
+    subjectCount.textContent = metrics.subjects;
+    quizCount.textContent = metrics.quizzesCompleted;
+    studyTimeCount.textContent = formatDuration(metrics.actualStudySeconds, true);
+    plannedStudyTime.textContent =
+        `Planned ${formatDuration(metrics.plannedStudyMinutes * 60)}`;
+    renderTasks(taskResult.tasks);
+    renderProgress(taskResult.tasks);
 }
 
 requireStudyMateUser()

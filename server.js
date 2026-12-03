@@ -335,6 +335,195 @@ function createApp({
         return res.json({ task: { ...task, completed: Boolean(task.completed) } });
     });
 
+    app.get("/api/dashboard/metrics", requireUser, (req, res) => {
+        const userId = req.authenticatedUser.id;
+        const taskMetrics = db.prepare(`
+            SELECT
+                COUNT(*) AS totalTasks,
+                COALESCE(SUM(completed), 0) AS completedTasks,
+                COALESCE(SUM(
+                    CAST(substr(study_time, 1, 2) AS INTEGER) * 60 +
+                    CAST(substr(study_time, 4, 2) AS INTEGER)
+                ), 0) AS plannedStudyMinutes
+            FROM study_tasks
+            WHERE user_id = ?
+        `).get(userId);
+        const completedStudySeconds = db.prepare(`
+            SELECT COALESCE(SUM(duration_seconds), 0) AS totalSeconds
+            FROM study_sessions
+            WHERE user_id = ? AND stopped_at IS NOT NULL
+        `).get(userId).totalSeconds;
+        const activeSession = db.prepare(`
+            SELECT started_at AS startedAt
+            FROM study_sessions
+            WHERE user_id = ? AND stopped_at IS NULL
+        `).get(userId);
+        const activeSeconds = activeSession
+            ? Math.max(0, Math.floor((Date.now() - activeSession.startedAt) / 1000))
+            : 0;
+        const quizStats = db.prepare(`
+            SELECT COUNT(*) AS count,
+                   COALESCE(AVG(score * 100.0 / total_questions), 0) AS averageScore
+            FROM quiz_completions
+            WHERE user_id = ?
+        `).get(userId);
+        const subjectProgress = db.prepare(`
+            SELECT subject,
+                   COUNT(*) AS totalTasks,
+                   COALESCE(SUM(completed), 0) AS completedTasks
+            FROM study_tasks
+            WHERE user_id = ?
+            GROUP BY subject
+            ORDER BY subject COLLATE NOCASE
+        `).all(userId);
+
+        return res.json({
+            subjects: Object.keys(SUBJECT_LABELS).length,
+            quizzesCompleted: quizStats.count,
+            quizAverageScore: quizStats.averageScore,
+            plannedStudyMinutes: taskMetrics.plannedStudyMinutes,
+            actualStudySeconds: completedStudySeconds + activeSeconds,
+            completedTasks: taskMetrics.completedTasks,
+            totalTasks: taskMetrics.totalTasks,
+            subjectProgress
+        });
+    });
+
+    app.get("/api/study/sessions/active", requireUser, (req, res) => {
+        const session = db.prepare(`
+            SELECT id, task_id AS taskId, started_at AS startedAt
+            FROM study_sessions
+            WHERE user_id = ? AND stopped_at IS NULL
+        `).get(req.authenticatedUser.id);
+        return res.json({ session: session || null });
+    });
+
+    app.post("/api/study/sessions", requireUser, (req, res) => {
+        const taskId = typeof req.body?.taskId === "string"
+            ? req.body.taskId
+            : "";
+        if (!taskId) {
+            return res.status(400).json({ error: "Choose a study task." });
+        }
+
+        const task = db.prepare(`
+            SELECT id
+            FROM study_tasks
+            WHERE id = ? AND user_id = ?
+        `).get(taskId, req.authenticatedUser.id);
+        if (!task) {
+            return res.status(404).json({ error: "Study task not found." });
+        }
+
+        const activeSession = db.prepare(`
+            SELECT id
+            FROM study_sessions
+            WHERE user_id = ? AND stopped_at IS NULL
+        `).get(req.authenticatedUser.id);
+        if (activeSession) {
+            return res.status(409).json({
+                error: "Stop your current study session before starting another."
+            });
+        }
+
+        const id = crypto.randomUUID();
+        const startedAt = Date.now();
+        try {
+            db.prepare(`
+                INSERT INTO study_sessions (id, user_id, task_id, started_at)
+                VALUES (?, ?, ?, ?)
+            `).run(id, req.authenticatedUser.id, taskId, startedAt);
+        } catch (error) {
+            if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+                return res.status(409).json({
+                    error: "Stop your current study session before starting another."
+                });
+            }
+            throw error;
+        }
+
+        return res.status(201).json({
+            session: { id, taskId, startedAt }
+        });
+    });
+
+    app.post("/api/study/sessions/:id/stop", requireUser, (req, res) => {
+        const session = db.prepare(`
+            SELECT id, task_id AS taskId, started_at AS startedAt, stopped_at AS stoppedAt
+            FROM study_sessions
+            WHERE id = ? AND user_id = ?
+        `).get(req.params.id, req.authenticatedUser.id);
+        if (!session) {
+            return res.status(404).json({ error: "Study session not found." });
+        }
+        if (session.stoppedAt !== null) {
+            return res.status(409).json({ error: "Study session is already stopped." });
+        }
+
+        const stoppedAt = Date.now();
+        const durationSeconds = Math.max(
+            0,
+            Math.floor((stoppedAt - session.startedAt) / 1000)
+        );
+        const stopResult = db.prepare(`
+            UPDATE study_sessions
+            SET stopped_at = ?, duration_seconds = ?
+            WHERE id = ? AND user_id = ? AND stopped_at IS NULL
+        `).run(stoppedAt, durationSeconds, session.id, req.authenticatedUser.id);
+        if (stopResult.changes === 0) {
+            return res.status(409).json({ error: "Study session is already stopped." });
+        }
+
+        return res.json({
+            session: {
+                id: session.id,
+                taskId: session.taskId,
+                startedAt: session.startedAt,
+                stoppedAt,
+                durationSeconds
+            }
+        });
+    });
+
+    app.post("/api/quizzes/completions", requireUser, (req, res) => {
+        const { attemptKey, quizId, score, totalQuestions } = req.body || {};
+        if (
+            typeof attemptKey !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptKey) ||
+            quizId !== "math" ||
+            !Number.isSafeInteger(score) ||
+            !Number.isSafeInteger(totalQuestions) ||
+            score < 0 ||
+            totalQuestions < 1 ||
+            totalQuestions > 100 ||
+            score > totalQuestions
+        ) {
+            return res.status(400).json({ error: "Enter a valid completed quiz result." });
+        }
+
+        const id = crypto.randomUUID();
+        db.prepare(`
+            INSERT OR IGNORE INTO quiz_completions
+                (id, user_id, attempt_key, quiz_id, score, total_questions, completed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(
+            id,
+            req.authenticatedUser.id,
+            attemptKey,
+            quizId,
+            score,
+            totalQuestions,
+            Date.now()
+        );
+        const completion = db.prepare(`
+            SELECT id, quiz_id AS quizId, score, total_questions AS totalQuestions,
+                   completed_at AS completedAt
+            FROM quiz_completions
+            WHERE user_id = ? AND attempt_key = ?
+        `).get(req.authenticatedUser.id, attemptKey);
+        return res.status(201).json({ completion });
+    });
+
     app.get("/api/resources/search", requireUser, async (req, res) => {
         const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
         const subject = typeof req.query.subject === "string"

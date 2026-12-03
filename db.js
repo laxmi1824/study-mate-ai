@@ -41,6 +41,36 @@ function createDatabase(databasePath) {
         CREATE INDEX IF NOT EXISTS study_tasks_user_id_idx
             ON study_tasks(user_id, created_at);
 
+        CREATE TABLE IF NOT EXISTS study_sessions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            task_id TEXT NOT NULL REFERENCES study_tasks(id) ON DELETE CASCADE,
+            started_at INTEGER NOT NULL,
+            stopped_at INTEGER,
+            duration_seconds INTEGER
+        );
+
+        CREATE INDEX IF NOT EXISTS study_sessions_user_id_idx
+            ON study_sessions(user_id, stopped_at);
+
+        CREATE UNIQUE INDEX IF NOT EXISTS study_sessions_one_active_per_user_idx
+            ON study_sessions(user_id)
+            WHERE stopped_at IS NULL;
+
+        CREATE TABLE IF NOT EXISTS quiz_completions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            attempt_key TEXT NOT NULL,
+            quiz_id TEXT NOT NULL,
+            score INTEGER NOT NULL CHECK (score >= 0),
+            total_questions INTEGER NOT NULL CHECK (total_questions > 0),
+            completed_at INTEGER NOT NULL,
+            UNIQUE (user_id, attempt_key)
+        );
+
+        CREATE INDEX IF NOT EXISTS quiz_completions_user_id_idx
+            ON quiz_completions(user_id, completed_at);
+
         CREATE TABLE IF NOT EXISTS saved_resources (
             id TEXT PRIMARY KEY,
             user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

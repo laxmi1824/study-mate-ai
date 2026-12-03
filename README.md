@@ -48,6 +48,11 @@ tasks and resource links are stored per user in SQLite; one account cannot read
 or change another account's records. Tasks from the old, shared browser
 `localStorage` are not automatically assigned to an account.
 
+Dashboard statistics are account-specific. The Study Planner records planned
+task time and provides start/stop study-session tracking for actual time. The
+Mathematics Quiz saves completed attempts and scores; these totals are shown on
+the dashboard and Progress page.
+
 The Study Material page searches Wikipedia for links across all current
 subjects. You can also save an HTTPS link from another website. The app saves
 titles and URLs, not copied page text; check source licenses before reusing
@@ -62,6 +67,10 @@ content.
 - `GET /api/auth/me` — return the signed-in user.
 - `GET /api/study/tasks` and `POST /api/study/tasks` — list or add account tasks.
 - `PATCH /api/study/tasks/:id` — update a task's completion state.
+- `GET /api/dashboard/metrics` — read account-scoped study and quiz metrics.
+- `GET /api/study/sessions/active`, `POST /api/study/sessions`, and
+  `POST /api/study/sessions/:id/stop` — track actual study time.
+- `POST /api/quizzes/completions` — save a completed mathematics quiz attempt.
 - `GET /api/resources/search?subject=math&q=...` — search Wikipedia links.
 - `GET/POST /api/resources` and `DELETE /api/resources/:id` — manage saved links.
 - `POST /api/chat` — answer a `message` using web grounding; response includes
@@ -69,8 +78,7 @@ content.
 - `GET /api/health` — check that the server and database are available.
 
 Passwords are hashed before storage. Sessions use a random, HTTP-only cookie
-and expire after seven days. Quiz and progress data still need persistent
-backend APIs. The chat endpoint is limited to 20
-requests per IP every 15 minutes. The server binds to localhost by default;
+and expire after seven days. The chat endpoint is limited to 20 requests per
+IP every 15 minutes. The server binds to localhost by default;
 configure a shared rate limiter and other deployment protections before
 exposing it publicly.

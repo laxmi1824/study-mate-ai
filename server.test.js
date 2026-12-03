@@ -293,3 +293,205 @@ test("study tasks and saved resources start empty and remain account-specific", 
         db.close();
     }
 });
+
+test("dashboard metrics track planned time, study sessions, and completed quizzes per user", async () => {
+    const db = createDatabase(":memory:");
+    const server = createApp({ db }).listen(0);
+    await once(server, "listening");
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+    async function register(email) {
+        const response = await fetch(`${baseUrl}/api/auth/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                fullName: "Metrics User",
+                email,
+                password: "a-secure-password"
+            })
+        });
+        assert.equal(response.status, 201);
+        return response.headers.get("set-cookie").split(";", 1)[0];
+    }
+
+    async function addTask(cookie) {
+        const response = await fetch(`${baseUrl}/api/study/tasks`, {
+            method: "POST",
+            headers: {
+                Cookie: cookie,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                subject: "Mathematics",
+                task: "Review algebra",
+                studyTime: "01:30"
+            })
+        });
+        assert.equal(response.status, 201);
+        return (await response.json()).task;
+    }
+
+    try {
+        const firstCookie = await register("metrics-first@example.com");
+        const secondCookie = await register("metrics-second@example.com");
+        const task = await addTask(firstCookie);
+
+        const unauthenticatedMetrics = await fetch(
+            `${baseUrl}/api/dashboard/metrics`
+        );
+        assert.equal(unauthenticatedMetrics.status, 401);
+
+        const initialMetricsResponse = await fetch(
+            `${baseUrl}/api/dashboard/metrics`,
+            { headers: { Cookie: firstCookie } }
+        );
+        assert.deepEqual(await initialMetricsResponse.json(), {
+            subjects: 6,
+            quizzesCompleted: 0,
+            quizAverageScore: 0,
+            plannedStudyMinutes: 90,
+            actualStudySeconds: 0,
+            completedTasks: 0,
+            totalTasks: 1,
+            subjectProgress: [{
+                subject: "Mathematics",
+                totalTasks: 1,
+                completedTasks: 0
+            }]
+        });
+
+        const startResponse = await fetch(`${baseUrl}/api/study/sessions`, {
+            method: "POST",
+            headers: {
+                Cookie: firstCookie,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ taskId: task.id })
+        });
+        assert.equal(startResponse.status, 201);
+        const session = (await startResponse.json()).session;
+
+        db.prepare("UPDATE study_sessions SET started_at = ? WHERE id = ?")
+            .run(Date.now() - 65000, session.id);
+        const runningMetrics = await fetch(
+            `${baseUrl}/api/dashboard/metrics`,
+            { headers: { Cookie: firstCookie } }
+        ).then((response) => response.json());
+        assert.ok(runningMetrics.actualStudySeconds >= 65);
+
+        const duplicateSessionResponse = await fetch(
+            `${baseUrl}/api/study/sessions`,
+            {
+                method: "POST",
+                headers: {
+                    Cookie: firstCookie,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ taskId: task.id })
+            }
+        );
+        assert.equal(duplicateSessionResponse.status, 409);
+
+        const stopResponse = await fetch(
+            `${baseUrl}/api/study/sessions/${session.id}/stop`,
+            { method: "POST", headers: { Cookie: firstCookie } }
+        );
+        assert.equal(stopResponse.status, 200);
+        assert.ok((await stopResponse.json()).session.durationSeconds >= 65);
+
+        const attemptKey = "3b12f1df-5232-4804-897e-917bf397618a";
+        const quizPayload = {
+            attemptKey,
+            quizId: "math",
+            score: 4,
+            totalQuestions: 5
+        };
+        const invalidQuizResponse = await fetch(
+            `${baseUrl}/api/quizzes/completions`,
+            {
+                method: "POST",
+                headers: {
+                    Cookie: firstCookie,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ ...quizPayload, score: 6 })
+            }
+        );
+        assert.equal(invalidQuizResponse.status, 400);
+
+        const unauthenticatedQuizResponse = await fetch(
+            `${baseUrl}/api/quizzes/completions`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(quizPayload)
+            }
+        );
+        assert.equal(unauthenticatedQuizResponse.status, 401);
+
+        const completionResponse = await fetch(
+            `${baseUrl}/api/quizzes/completions`,
+            {
+                method: "POST",
+                headers: {
+                    Cookie: firstCookie,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(quizPayload)
+            }
+        );
+        assert.equal(completionResponse.status, 201);
+
+        const duplicateCompletionResponse = await fetch(
+            `${baseUrl}/api/quizzes/completions`,
+            {
+                method: "POST",
+                headers: {
+                    Cookie: firstCookie,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(quizPayload)
+            }
+        );
+        assert.equal(duplicateCompletionResponse.status, 201);
+
+        const completeTaskResponse = await fetch(
+            `${baseUrl}/api/study/tasks/${task.id}`,
+            {
+                method: "PATCH",
+                headers: {
+                    Cookie: firstCookie,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ completed: true })
+            }
+        );
+        assert.equal(completeTaskResponse.status, 200);
+
+        const updatedMetrics = await fetch(`${baseUrl}/api/dashboard/metrics`, {
+            headers: { Cookie: firstCookie }
+        }).then((response) => response.json());
+        assert.equal(updatedMetrics.quizzesCompleted, 1);
+        assert.equal(updatedMetrics.quizAverageScore, 80);
+        assert.equal(updatedMetrics.completedTasks, 1);
+        assert.equal(updatedMetrics.totalTasks, 1);
+        assert.equal(updatedMetrics.plannedStudyMinutes, 90);
+
+        const secondMetrics = await fetch(`${baseUrl}/api/dashboard/metrics`, {
+            headers: { Cookie: secondCookie }
+        }).then((response) => response.json());
+        assert.equal(secondMetrics.quizzesCompleted, 0);
+        assert.equal(secondMetrics.plannedStudyMinutes, 0);
+        assert.equal(secondMetrics.actualStudySeconds, 0);
+
+        const deniedStopResponse = await fetch(
+            `${baseUrl}/api/study/sessions/${session.id}/stop`,
+            { method: "POST", headers: { Cookie: secondCookie } }
+        );
+        assert.equal(deniedStopResponse.status, 404);
+    } finally {
+        server.close();
+        server.closeAllConnections();
+        db.close();
+    }
+});

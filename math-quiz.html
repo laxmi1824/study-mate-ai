@@ -17,25 +17,28 @@
         <h2 id="question">What is 5 + 7?</h2>
 
         <div id="options">
-            <button onclick="checkAnswer(10)">10</button>
-            <button onclick="checkAnswer(12)">12</button>
-            <button onclick="checkAnswer(15)">15</button>
-            <button onclick="checkAnswer(20)">20</button>
+            <button type="button">10</button>
+            <button type="button">12</button>
+            <button type="button">15</button>
+            <button type="button">20</button>
         </div>
 
         <p id="feedback"></p>
 
-        <button id="nextBtn" onclick="nextQuestion()" hidden>
+        <button id="nextBtn" type="button" hidden>
             Next Question →
         </button>
     </div>
 
     <h3 id="score">Score: 0</h3>
 
-    <button type="button" onclick="window.location.assign('./math-materials.html')">
+    <button id="backBtn" type="button">
         ← Back to Mathematics
     </button>
 
+    <p id="completionMessage" aria-live="polite"></p>
+
+    <script src="session.js"></script>
     <script src="math-quiz.js"></script>
 </body>
 

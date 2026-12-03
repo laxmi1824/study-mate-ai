@@ -29,6 +29,15 @@ const questions = [
 let currentQuestion = 0;
 let score = 0;
 let answered = false;
+let attemptKey = crypto.randomUUID();
+
+const nextButton = document.getElementById("nextBtn");
+const completionMessage = document.getElementById("completionMessage");
+
+nextButton.addEventListener("click", nextQuestion);
+document.getElementById("backBtn").addEventListener("click", () => {
+    window.location.assign("math-material.html");
+});
 
 function loadQuestion() {
     const q = questions[currentQuestion];
@@ -142,16 +151,60 @@ function showResults() {
 
         <p>✨ Every attempt makes you better!</p>
 
-        <button id="playAgainBtn">🔄 Play Again</button>
+        <p id="saveResultMessage" aria-live="polite">Saving your result...</p>
+        <button id="retrySaveBtn" type="button" hidden>Retry saving result</button>
+        <button id="playAgainBtn" type="button" disabled>🔄 Play Again</button>
     `;
 
+    document.getElementById("retrySaveBtn")
+        .addEventListener("click", saveQuizCompletion);
     document.getElementById("playAgainBtn")
         .addEventListener("click", restartQuiz);
+    saveQuizCompletion();
+}
+
+async function saveQuizCompletion() {
+    const saveMessage = document.getElementById("saveResultMessage");
+    const retryButton = document.getElementById("retrySaveBtn");
+    const playAgainButton = document.getElementById("playAgainBtn");
+    retryButton.hidden = true;
+    retryButton.disabled = true;
+    saveMessage.textContent = "Saving your result...";
+
+    try {
+        const response = await fetch("/api/quizzes/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                attemptKey,
+                quizId: "math",
+                score,
+                totalQuestions: questions.length
+            })
+        });
+        const result = await response.json();
+        if (response.status === 401) {
+            window.location.replace("login.html");
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to save your quiz result.");
+        }
+
+        saveMessage.textContent = "Your result was saved to your account.";
+        playAgainButton.disabled = false;
+    } catch (error) {
+        saveMessage.textContent = error.message;
+        retryButton.hidden = false;
+        retryButton.disabled = false;
+    }
 }
 
 function restartQuiz() {
     currentQuestion = 0;
     score = 0;
+    attemptKey = crypto.randomUUID();
+    completionMessage.textContent = "";
 
     document.getElementById("quizBox").classList.remove("result-card");
 
@@ -173,4 +226,12 @@ function restartQuiz() {
     loadQuestion();
 }
 
-loadQuestion();
+requireStudyMateUser()
+    .then((user) => {
+        if (user) {
+            loadQuestion();
+        }
+    })
+    .catch((error) => {
+        completionMessage.textContent = error.message;
+    });

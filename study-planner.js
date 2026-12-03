@@ -6,6 +6,7 @@ const taskList = document.getElementById("taskList");
 const taskCount = document.getElementById("taskCount");
 const taskMessage = document.getElementById("taskMessage");
 let tasks = [];
+let activeSession = null;
 
 function showTaskMessage(message, isError = false) {
     taskMessage.textContent = message;
@@ -29,6 +30,35 @@ function updateTaskCount() {
     taskCount.textContent = tasks.length
         ? `${completed}/${tasks.length} Completed`
         : "0 Tasks";
+}
+
+function formatElapsed(seconds) {
+    const totalMinutes = Math.floor(seconds / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const remainingSeconds = seconds % 60;
+    if (hours) {
+        return `${hours}h ${minutes}m ${remainingSeconds}s`;
+    }
+    if (minutes) {
+        return `${minutes}m ${remainingSeconds}s`;
+    }
+    return `${seconds}s`;
+}
+
+function updateActiveSessionElapsed() {
+    if (!activeSession) {
+        return;
+    }
+
+    const elapsedElement = document.getElementById("activeSessionElapsed");
+    if (elapsedElement) {
+        const elapsedSeconds = Math.max(
+            0,
+            Math.floor((Date.now() - activeSession.startedAt) / 1000)
+        );
+        elapsedElement.textContent = `In progress · ${formatElapsed(elapsedSeconds)}`;
+    }
 }
 
 function displayTasks() {
@@ -73,6 +103,23 @@ function displayTasks() {
         time.classList.add("task-time");
         time.textContent = `⏰ ${task.studyTime}`;
 
+        const sessionStatus = document.createElement("small");
+        sessionStatus.classList.add("session-status");
+        if (activeSession?.taskId === task.id) {
+            sessionStatus.id = "activeSessionElapsed";
+        }
+
+        const sessionButton = document.createElement("button");
+        sessionButton.classList.add("session-btn");
+        sessionButton.type = "button";
+        sessionButton.textContent = activeSession?.taskId === task.id
+            ? "Stop Session"
+            : "Start Session";
+        sessionButton.disabled = Boolean(
+            activeSession && activeSession.taskId !== task.id
+        );
+        sessionButton.addEventListener("click", () => toggleStudySession(task));
+
         const completeButton = document.createElement("button");
         completeButton.classList.add("complete-btn");
         completeButton.type = "button";
@@ -81,11 +128,47 @@ function displayTasks() {
             : "Mark Complete";
         completeButton.addEventListener("click", () => toggleTask(task));
 
-        card.append(info, time, completeButton);
+        card.append(info, time, sessionStatus, sessionButton, completeButton);
         taskList.appendChild(card);
     });
 
     updateTaskCount();
+    updateActiveSessionElapsed();
+}
+
+async function toggleStudySession(task) {
+    try {
+        if (activeSession?.taskId === task.id) {
+            const response = await fetch(
+                `/api/study/sessions/${encodeURIComponent(activeSession.id)}/stop`,
+                { method: "POST" }
+            );
+            const result = await readApiResponse(response);
+            activeSession = null;
+            displayTasks();
+            showTaskMessage(
+                `Study session saved: ${formatElapsed(result.session.durationSeconds)}.`
+            );
+            return;
+        }
+
+        if (activeSession) {
+            showTaskMessage("Stop your current study session before starting another.", true);
+            return;
+        }
+
+        const response = await fetch("/api/study/sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ taskId: task.id })
+        });
+        const result = await readApiResponse(response);
+        activeSession = result.session;
+        showTaskMessage(`Study session started for ${task.subject}.`);
+        displayTasks();
+    } catch (error) {
+        showTaskMessage(error.message, true);
+    }
 }
 
 async function toggleTask(task) {
@@ -139,9 +222,16 @@ addTaskButton.addEventListener("click", async () => {
 
 async function loadTasks() {
     try {
-        const response = await fetch("/api/study/tasks");
-        const result = await readApiResponse(response);
-        tasks = result.tasks;
+        const [tasksResponse, activeSessionResponse] = await Promise.all([
+            fetch("/api/study/tasks"),
+            fetch("/api/study/sessions/active")
+        ]);
+        const [taskResult, sessionResult] = await Promise.all([
+            readApiResponse(tasksResponse),
+            readApiResponse(activeSessionResponse)
+        ]);
+        tasks = taskResult.tasks;
+        activeSession = sessionResult.session;
         displayTasks();
     } catch (error) {
         showTaskMessage(error.message, true);
@@ -156,3 +246,5 @@ requireStudyMateUser()
         return null;
     })
     .catch((error) => showTaskMessage(error.message, true));
+
+window.setInterval(updateActiveSessionElapsed, 1000);

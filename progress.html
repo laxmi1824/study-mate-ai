@@ -82,13 +82,13 @@
             <div class="overall-progress">
 
                 <div class="progress-circle">
-                    <span>0%</span>
+                    <span id="overallProgressPercent">0%</span>
                 </div>
 
                 <div>
                     <h2>Overall Progress</h2>
 
-                    <p>
+                    <p id="overallProgressMessage">
                         Your progress will appear here as you study.
                     </p>
                 </div>
@@ -100,7 +100,7 @@
                 <span>📚</span>
 
                 <div>
-                    <h3>6</h3>
+                    <h3 id="progressSubjectCount">6</h3>
                     <p>Subjects</p>
                 </div>
             </div>
@@ -110,7 +110,7 @@
                 <span>📝</span>
 
                 <div>
-                    <h3>0</h3>
+                    <h3 id="progressQuizCount">0</h3>
                     <p>Quizzes</p>
                 </div>
             </div>
@@ -120,7 +120,7 @@
                 <span>⏱️</span>
 
                 <div>
-                    <h3>0h</h3>
+                    <h3 id="progressStudyTime">0m</h3>
                     <p>Study Time</p>
                 </div>
             </div>
@@ -142,75 +142,8 @@
                 </div>
 
 
-                <div class="subject-progress">
-
-                    <div class="subject-row">
-
-                        <div class="subject-info">
-                            <span>Mathematics</span>
-                            <strong>0%</strong>
-                        </div>
-
-                        <div class="progress-bar">
-                            <div
-                                class="progress-fill"
-                                style="width: 0%;">
-                            </div>
-                        </div>
-
-                    </div>
-
-
-                    <div class="subject-row">
-
-                        <div class="subject-info">
-                            <span>Computer Science</span>
-                            <strong>0%</strong>
-                        </div>
-
-                        <div class="progress-bar">
-                            <div
-                                class="progress-fill"
-                                style="width: 0%;">
-                            </div>
-                        </div>
-
-                    </div>
-
-
-                    <div class="subject-row">
-
-                        <div class="subject-info">
-                            <span>Python</span>
-                            <strong>0%</strong>
-                        </div>
-
-                        <div class="progress-bar">
-                            <div
-                                class="progress-fill"
-                                style="width: 0%;">
-                            </div>
-                        </div>
-
-                    </div>
-
-
-                    <div class="subject-row">
-
-                        <div class="subject-info">
-                            <span>DBMS</span>
-                            <strong>0%</strong>
-                        </div>
-
-                        <div class="progress-bar">
-                            <div
-                                class="progress-fill"
-                                style="width: 0%;">
-                            </div>
-                        </div>
-
-                    </div>
-
+                <div class="subject-progress" id="subjectProgressList">
+                    <p>No study task data yet.</p>
                 </div>
 
             </div>
@@ -222,20 +155,20 @@
                 <div class="card-header">
                     <h2>🧠 Quiz Performance</h2>
 
-                    <span>No results yet</span>
+                    <span id="quizProgressLabel">No results yet</span>
                 </div>
 
 
                 <div class="quiz-score">
 
                     <div class="score-circle">
-                        <span>0%</span>
+                        <span id="quizAverageCircle">0%</span>
                     </div>
 
                     <div>
-                        <h3>No quiz results yet</h3>
+                        <h3 id="quizResultsTitle">No quiz results yet</h3>
 
-                        <p>
+                        <p id="quizResultsMessage">
                             Complete a quiz to see your results here.
                         </p>
                     </div>
@@ -246,17 +179,17 @@
                 <div class="quiz-details">
 
                     <div>
-                        <strong>0</strong>
+                        <strong id="quizCompletedCount">0</strong>
                         <span>Completed</span>
                     </div>
 
                     <div>
-                        <strong>0%</strong>
+                        <strong id="quizAverageScore">0%</strong>
                         <span>Average Score</span>
                     </div>
 
                     <div>
-                        <strong>0</strong>
+                        <strong id="quizPendingCount">0</strong>
                         <span>Pending</span>
                     </div>
 
@@ -275,7 +208,7 @@
 
                 <h2>🎯 Weekly Study Goal</h2>
 
-                <p>
+                <p id="weeklyGoalMessage">
                     Add study tasks to start building your weekly plan.
                 </p>
 
@@ -287,13 +220,14 @@
                 <div class="goal-bar">
 
                     <div
+                        id="weeklyGoalFill"
                         class="goal-fill"
                         style="width: 0%;">
                     </div>
 
                 </div>
 
-                <strong>0%</strong>
+                <strong id="weeklyGoalPercent">0%</strong>
 
             </div>
 
@@ -302,6 +236,7 @@
     </main>
 
     <script src="session.js"></script>
+    <script src="progress.js"></script>
 </body>
 
 </html>
